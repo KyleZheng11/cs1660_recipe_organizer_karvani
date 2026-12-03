@@ -1,2 +1,15 @@
 karvani-design-plan.export.html
 RecipeBox Build Plan.pdf
+# Terraform working files and local inputs
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+
+# Frontend dependencies, builds, and environment files
+node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
