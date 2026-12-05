@@ -8,54 +8,37 @@ import traceback
 import uuid
 from decimal import Decimal
 
+import boto3
+from botocore.exceptions import ClientError
+
+# Settings come from the Lambda's environment variables (set in Terraform)
+TABLE_NAME = os.environ.get("TABLE_NAME", "recipebox")
+BUCKET_NAME = os.environ.get("BUCKET_NAME", "")
+EVENT_BUS_NAME = os.environ.get("EVENT_BUS_NAME", "recipebox")
+MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", "")
+DAILY_CAP = int(os.environ.get("DAILY_ASSISTANT_CAP", "30"))
+REGION = os.environ.get("AWS_REGION", "us-east-1")
+
+# Created once per container and reused across invocations
+table = boto3.resource("dynamodb", region_name=REGION).Table(TABLE_NAME)
+s3 = boto3.client("s3", region_name=REGION)
+events = boto3.client("events", region_name=REGION)
+bedrock = boto3.client("bedrock-runtime", region_name=REGION)
+
 CUISINES = [
     "American", "Chinese", "French", "Greek", "Indian", "Italian", "Japanese",
     "Korean", "Mediterranean", "Mexican", "Middle Eastern", "Spanish", "Thai",
     "Vietnamese", "Other",
 ]
 DIFFICULTIES = ["Easy", "Medium", "Hard"]
-MAX_ITEMS = 50 # max ingredients and steps 
+MAX_ITEMS = 50
 MAX_RECIPE_BYTES = 20_000
 SUMMARY_MAX_CHARS = 300
 
-_clients = {} # AWS clients and resouces
-
-
-# ---------------------------------------------------------------- AWS clients
-# simplifies boto3 setup for other files to call 
-def _aws(kind, name):
-    import boto3  # imported lazily so the unit tests run without boto3
-
-    key = (kind, name)
-    if key not in _clients:            # check whether AWS connection already created 
-        factory = boto3.resource if kind == "resource" else boto3.client
-        _clients[key] = factory(name)  # create the AWS connection and save in the dict
-    return _clients[key]               # reuse cached connection 
-
-
-def table(): # connect to table as specified in env vars
-    return _aws("resource", "dynamodb").Table(os.environ["TABLE_NAME"])
-
-
-def s3():
-    return _aws("client", "s3")
-
-
-def events():
-    return _aws("client", "events")
-
-
-def bedrock():
-    return _aws("client", "bedrock-runtime")
-
-
-def error_code(exc): # extract AWS error code from exception
-    return getattr(exc, "response", {}).get("Error", {}).get("Code")
-
 
 # ------------------------------------------------------------ HTTP / errors
-class ApiError(Exception):            # for consistent HTTP error reporting
-    def __init__(self, status, code): #  handle funct can turn this into HTTP response
+class ApiError(Exception): # for consistent HTTP error reporting
+    def __init__(self, status, code):
         super().__init__(code)
         self.status = status
         self.code = code
@@ -172,7 +155,7 @@ def item_key(user_id, recipe_id):
 
 def get_item_or_404(user_id, recipe_id):
     """Looks only inside this user's partition, so someone else's recipe is a 404."""
-    item = table().get_item(Key=item_key(user_id, recipe_id)).get("Item")
+    item = table.get_item(Key=item_key(user_id, recipe_id)).get("Item")
     if not item:
         raise ApiError(404, "not_found")
     return item
@@ -180,21 +163,21 @@ def get_item_or_404(user_id, recipe_id):
 
 def load_recipe_doc(user_id, recipe_id):
     try:
-        obj = s3().get_object(Bucket=os.environ["BUCKET_NAME"], Key=recipe_key(user_id, recipe_id))
-    except Exception as err:
-        if error_code(err) in ("NoSuchKey", "404"):
+        obj = s3.get_object(Bucket=BUCKET_NAME, Key=recipe_key(user_id, recipe_id))
+    except ClientError as err:
+        if err.response["Error"]["Code"] in ("NoSuchKey", "404"):
             raise ApiError(404, "not_found")
         raise
     return json.loads(obj["Body"].read())
 
 
 def save_recipe_doc(user_id, recipe_id, doc):
-    s3().put_object(Bucket=os.environ["BUCKET_NAME"], Key=recipe_key(user_id, recipe_id),
+    s3.put_object(Bucket=BUCKET_NAME, Key=recipe_key(user_id, recipe_id),
                     Body=json.dumps(doc).encode("utf-8"), ContentType="application/json")
 
 
 def set_status(user_id, recipe_id, status):
-    table().update_item(
+    table.update_item(
         Key=item_key(user_id, recipe_id),
         UpdateExpression="SET #s = :s, updatedAt = :u",
         ConditionExpression="attribute_exists(sk)",
@@ -204,8 +187,8 @@ def set_status(user_id, recipe_id, status):
 
 
 def publish_recipe_saved(user_id, recipe_id):
-    result = events().put_events(Entries=[{
-        "EventBusName": os.environ["EVENT_BUS_NAME"],
+    result = events.put_events(Entries=[{
+        "EventBusName": EVENT_BUS_NAME,
         "Source": "recipebox.recipes-api",
         "DetailType": "RecipeSaved",
         "Detail": json.dumps({"userId": user_id, "recipeId": recipe_id}),
@@ -330,8 +313,8 @@ def format_recipe_text(doc):
 
 def converse(function, system, messages, max_tokens, temperature):
     """One Bedrock call through the Converse API. Records token usage metrics."""
-    response = bedrock().converse(
-        modelId=os.environ["BEDROCK_MODEL_ID"],
+    response = bedrock.converse(
+        modelId=MODEL_ID,
         system=[{"text": system}],
         messages=messages,
         inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
