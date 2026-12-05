@@ -1,0 +1,17 @@
+[project]
+name = "recipebox-backend"
+version = "0.1.0"
+description = "RecipeBox Lambda functions: recipes-api, categorizer, assistant"
+requires-python = ">=3.14"
+# boto3 ships in the Lambda base image; the handlers import it lazily, so the
+# unit tests need nothing installed.
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
