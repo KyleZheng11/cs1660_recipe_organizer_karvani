@@ -20,6 +20,7 @@ SYSTEM_PROMPT = (
 )
 
 
+# caveat: history comes from frontend, potential to be edited before sent to Bedrock
 def clean_history(raw):
     """Keeps the last few messages in a shape Bedrock accepts: starts with the
     user, alternates roles, and ends with an assistant message."""
@@ -36,6 +37,7 @@ def clean_history(raw):
     return messages
 
 
+# caveat: usage is counted even if failed
 def count_message(user_id):
     """Adds one to today's counter, or raises 429 (Too Many Requests) when the daily cap is reached."""
     cap = int(os.environ.get("DAILY_ASSISTANT_CAP", "30"))
