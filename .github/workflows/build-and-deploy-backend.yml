@@ -1,0 +1,57 @@
+# Builds the backend container image, pushes it to ECR tagged with the commit SHA, and points
+# the three Lambda functions at it. Keyless AWS auth with GitHub OIDC (week-08, assignment 3).
+#
+# Repository variables to set (Settings > Secrets and variables > Actions > Variables),
+# all printed by `terraform output`: AWS_ROLE_ARN, ECR_REPOSITORY, NAME_PREFIX.
+name: Build and Push
+
+on:
+  push:
+    branches: [main] # every push to main
+  workflow_dispatch:
+
+permissions:
+  id-token: write # lets the job request an OIDC token
+  contents: read
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest # x86_64, matching terraform's default architecture
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push container image
+        id: image
+        working-directory: backend
+        run: |
+          IMAGE="${{ vars.ECR_REPOSITORY }}:${GITHUB_SHA}"
+          # --provenance=false: Lambda cannot run the multi-manifest images that buildx creates by default
+          docker build --provenance=false -t "${IMAGE}" .
+          docker push "${IMAGE}"
+          echo "uri=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      # Skipped for functions that do not exist yet (before the first terraform apply)
+      - name: Point the Lambdas at the new image
+        env:
+          NAME_PREFIX: ${{ vars.NAME_PREFIX }}
+        run: |
+          for fn in recipes-api categorizer assistant; do
+            if aws lambda get-function --function-name "${NAME_PREFIX}-${fn}" >/dev/null 2>&1; then
+              aws lambda update-function-code \
+                --function-name "${NAME_PREFIX}-${fn}" \
+                --image-uri "${{ steps.image.outputs.uri }}" >/dev/null
+              echo "updated ${NAME_PREFIX}-${fn}"
+            else
+              echo "${NAME_PREFIX}-${fn} does not exist yet: run terraform apply -var image_tag=${{ steps.image.outputs.tag }}"
+            fi
+          done
