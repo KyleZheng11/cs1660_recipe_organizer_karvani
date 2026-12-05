@@ -69,8 +69,16 @@ def _json_default(value):
 
 
 # create HTTP response that Lambda function returns to API Gateway
-def respond(status, body=None): # optional body
-    response = {"statusCode": status, "headers": {"Content-Type": "application/json"}}
+def respond(status, body=None):
+    response = {
+        "statusCode": status,
+        "headers": {
+            "Content-Type": "application/json",
+            # The token travels in the Authorization header, not in a cookie, so any
+            # origin may call the API but only a request with a valid token gets in.
+            "Access-Control-Allow-Origin": "*",
+        },
+    }
     if body is not None:
         response["body"] = json.dumps(body, default=_json_default)
     return response
@@ -87,27 +95,18 @@ def handle(func):
         return respond(500, {"error": "internal_error"})
 
 
-def get_claims(event):
-    """JWT claims that API Gateway already verified. HTTP API payload 2.0 puts them
-    under authorizer.jwt.claims; REST API / payload 1.0 (week 9) under authorizer.claims."""
-    # fallback on empty dicts, safer version of week 9 examples 
-    authorizer = (event.get("requestContext") or {}).get("authorizer") or {}
-    return (authorizer.get("jwt") or {}).get("claims") or authorizer.get("claims") or {}
-
-
 def get_user_id(event):
-    """The user ID always comes from the verified token (the `sub` claim, stable per
-    user, week 9), never from the request body or path."""
-    sub = get_claims(event).get("sub")
+    """The user ID always comes from the claims API Gateway verified (the `sub` claim,
+    stable per user, week 9), never from the request body or path."""
+    authorizer = (event.get("requestContext") or {}).get("authorizer") or {}
+    sub = (authorizer.get("claims") or {}).get("sub")
     if not sub:
         raise ApiError(401, "unauthorized")
     return sub
 
 
 def route_key(event):
-    """'GET /recipes/{id}' for either API Gateway event format."""
-    if event.get("routeKey"):
-        return event["routeKey"]
+    """'GET /recipes/{id}': the method and the resource path from the REST API proxy event."""
     return f"{event.get('httpMethod')} {event.get('resource')}"
 
 
