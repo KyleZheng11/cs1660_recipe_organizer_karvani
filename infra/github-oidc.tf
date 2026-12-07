@@ -18,7 +18,7 @@ data "aws_iam_openid_connect_provider" "github" {
   url   = "https://token.actions.githubusercontent.com"
 }
 
-locals {
+locals { # use the existing OIDC or create a new one 
   provider_arn = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
   function_arns = [
     for fn in ["recipes-api", "categorizer", "assistant"] :
@@ -71,6 +71,7 @@ data "aws_iam_policy_document" "github_permissions" {
     resources = [aws_ecr_repository.backend.arn]
   }
 
+  # everytime there's a push, there's a new image, automate workflow to update the image the lambdas' use 
   statement {
     sid       = "UpdateBackendFunctions"
     actions   = ["lambda:GetFunction", "lambda:UpdateFunctionCode"]

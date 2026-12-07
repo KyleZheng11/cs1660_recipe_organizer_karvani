@@ -41,6 +41,7 @@ jobs:
           echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       # Skipped for functions that do not exist yet (before the first terraform apply)
+      # automatically point all three lambdas to the new image, there's a new image everytime push to main
       - name: Point the Lambdas at the new image
         env:
           NAME_PREFIX: ${{ vars.NAME_PREFIX }}
