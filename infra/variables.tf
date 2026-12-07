@@ -32,11 +32,19 @@ variable "architecture" {
 variable "bedrock_model_id" {
   description = "The Bedrock model you confirmed works, e.g. us.amazon.nova-lite-v1:0"
   type        = string
+  default     = "us.amazon.nova-2-lite-v1:0"
 }
 
 variable "bedrock_resource_arns" {
   description = "Exact ARNs the Lambdas may invoke (inference profile and/or foundation model)"
   type        = list(string)
+
+  default = [
+    "arn:aws:bedrock:us-east-1:654655255354:inference-profile/us.amazon.nova-2-lite-v1:0",
+    "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-2-lite-v1:0",
+    "arn:aws:bedrock:us-east-2::foundation-model/amazon.nova-2-lite-v1:0",
+    "arn:aws:bedrock:us-west-2::foundation-model/amazon.nova-2-lite-v1:0"
+  ]
 }
 
 variable "daily_assistant_cap" {
@@ -48,11 +56,13 @@ variable "daily_assistant_cap" {
 variable "github_repo" {
   description = "Name of your GitHub repo inside the pitt-itcc org (no owner prefix)"
   type        = string
+  default     = "cs1660_recipe_organizer_karvani"
 }
 
 variable "github_repo_id" {
   description = "Numeric GitHub repo ID: gh api repos/pitt-itcc/<repo> --jq '.id'"
   type        = string
+  default     = "1444533283"
 }
 
 variable "create_oidc_provider" {
