@@ -44,7 +44,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_org}@${local.github_org_id}/${var.github_repo}@${var.github_repo_id}:ref:refs/heads/main"]
+      values   = ["repo:${local.github_owner}@${local.github_owner_id}/${var.github_repo}@${var.github_repo_id}:ref:refs/heads/main"]
     }
   }
 }
