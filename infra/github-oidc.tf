@@ -2,8 +2,8 @@
 # The workflow assumes this role with an OIDC token; no access keys are stored in GitHub.
 
 locals {
-  github_org    = "pitt-itcc"
-  github_org_id = "328444000"
+  github_owner    = "KyleZheng11"
+  github_owner_id = "108999604"
 }
 
 # An AWS account can have only one GitHub OIDC provider: look up the existing one by default.

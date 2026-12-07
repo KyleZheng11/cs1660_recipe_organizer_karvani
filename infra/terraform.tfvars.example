@@ -1,7 +1,7 @@
 # Copy to terraform.tfvars (git-ignored) and fill in.
 pitt_id        = "abc123"
-github_repo    = "<repo name inside pitt-itcc>"
-github_repo_id = "<numeric repo id: gh api repos/pitt-itcc/<repo> --jq '.id'>"
+github_repo    = "cs1660_recipe_organizer_karvani"
+github_repo_id = "1444533283"
 image_tag      = "<full commit sha you pushed>"
 
 # alarm_email = "you@pitt.edu"   # optional; AWS emails a confirmation link
