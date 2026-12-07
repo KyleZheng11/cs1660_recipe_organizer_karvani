@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { listRecipes } from './recipes-api.js';
 
+const CUISINES = [
+  'American', 'Chinese', 'French', 'Greek', 'Indian', 'Italian', 'Japanese', 'Korean',
+  'Mediterranean', 'Mexican', 'Middle Eastern', 'Spanish', 'Thai', 'Vietnamese', 'Other',
+];
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+
 export default function RecipeList() {
-  const [request, setRequest] = useState({ q: '' });
+  const [request, setRequest] = useState({ q: '', cuisine: '', difficulty: '', maxMinutes: '' });
   const [page, setPage] = useState(null);
   const [error, setError] = useState('');
 
@@ -18,16 +24,21 @@ export default function RecipeList() {
     return () => controller.abort();
   }, [request]);
 
-  function loadPage(q, cursor) {
+  function loadPage(nextRequest) {
     setPage(null);
     setError('');
-    setRequest({ q, cursor });
+    setRequest(nextRequest);
   }
 
   function handleSearch(event) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    loadPage(fields.get('query').trim());
+    loadPage({
+      q: fields.get('query').trim(),
+      cuisine: fields.get('cuisine'),
+      difficulty: fields.get('difficulty'),
+      maxMinutes: fields.get('maxMinutes').trim(),
+    });
   }
 
   return (
@@ -36,6 +47,24 @@ export default function RecipeList() {
         <label>
           Search by title or ingredient
           <input name="query" type="search" />
+        </label>
+        <label>
+          Cuisine
+          <select name="cuisine" defaultValue="">
+            <option value="">Any</option>
+            {CUISINES.map((cuisine) => <option key={cuisine}>{cuisine}</option>)}
+          </select>
+        </label>
+        <label>
+          Difficulty
+          <select name="difficulty" defaultValue="">
+            <option value="">Any</option>
+            {DIFFICULTIES.map((difficulty) => <option key={difficulty}>{difficulty}</option>)}
+          </select>
+        </label>
+        <label>
+          Max minutes
+          <input name="maxMinutes" type="number" min="1" step="1" />
         </label>
         <button type="submit">Search</button>
       </form>
@@ -48,17 +77,27 @@ export default function RecipeList() {
             <p>No recipes found.</p>
           ) : (
             <ul>
-              {page.recipes.map((recipe) => (
-                <li key={recipe.recipeId}>
-                  <a href={`#${new URLSearchParams({ recipe: recipe.recipeId })}`}>
-                    {recipe.title}
-                  </a>
-                </li>
-              ))}
+              {page.recipes.map((recipe) => {
+                const labels = [
+                  recipe.cuisine,
+                  recipe.difficulty,
+                  recipe.totalMinutes != null && `${recipe.totalMinutes} min`,
+                ].filter(Boolean);
+                return (
+                  <li key={recipe.recipeId}>
+                    <a href={`#${new URLSearchParams({ recipe: recipe.recipeId })}`}>
+                      {recipe.title}
+                    </a>
+                    {labels.length > 0 && <div>{labels.join(' · ')}</div>}
+                    {recipe.categorizationStatus === 'PENDING' && <div>Categorizing…</div>}
+                    {recipe.summary && <div>{recipe.summary}</div>}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {page.nextCursor && (
-            <button onClick={() => loadPage(request.q, page.nextCursor)}>
+            <button onClick={() => loadPage({ ...request, cursor: page.nextCursor })}>
               Next page
             </button>
           )}

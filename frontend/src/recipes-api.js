@@ -10,15 +10,16 @@ async function fetchRecipeJson(path, {
   }
 
   const { tokens } = await fetchAuthSession();
-  const accessToken = tokens?.accessToken;
-  if (!accessToken) {
+  const idToken = tokens?.idToken;
+  if (!idToken) {
     throw new Error('Please sign in to view your recipes.');
   }
 
   const url = new URL(`${apiUrl}${path}`);
   if (query) url.search = query.toString();
 
-  const headers = { Authorization: `Bearer ${accessToken.toString()}` };
+  // the REST API's Cognito authorizer expects the ID token as is, without a Bearer prefix
+  const headers = { Authorization: idToken.toString() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   const response = await fetch(url, {
@@ -39,9 +40,14 @@ async function fetchRecipeJson(path, {
   return response.json();
 }
 
-export function listRecipes({ q = '', cursor, signal } = {}) {
+export function listRecipes({
+  q = '', cuisine = '', difficulty = '', maxMinutes = '', cursor, signal,
+} = {}) {
   const query = new URLSearchParams();
   if (q.trim()) query.set('q', q.trim());
+  if (cuisine) query.set('cuisine', cuisine);
+  if (difficulty) query.set('difficulty', difficulty);
+  if (maxMinutes) query.set('maxMinutes', String(maxMinutes));
   if (cursor) query.set('cursor', cursor);
   return fetchRecipeJson('/recipes', { query, signal });
 }
