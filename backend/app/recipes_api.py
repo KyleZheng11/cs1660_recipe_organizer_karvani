@@ -7,7 +7,7 @@ from botocore.exceptions import ClientError
 from app import common as c
 
 
-def create_recipe(event, user_id):
+def create_recipe(event, user_id): # event - API Gateway request, user_id - authenticated userID (passed as arg for security)
     fields = c.validate_recipe(c.parse_body(event))
     recipe_id = c.new_recipe_id()
     now = c.now_iso()
@@ -15,10 +15,10 @@ def create_recipe(event, user_id):
     if len(json.dumps(doc).encode("utf-8")) > c.MAX_RECIPE_BYTES:
         raise c.ApiError(400, "recipe_too_large")
 
-    key = c.recipe_key(user_id, recipe_id)
+    key = c.recipe_key(user_id, recipe_id) # S3 path 
     c.save_recipe_doc(user_id, recipe_id, doc)
     try:
-        c.table.put_item(Item={
+        c.table.put_item(Item={ # recipe metadata DynamoDB record
             **c.item_key(user_id, recipe_id),
             "recipeId": recipe_id,
             "title": fields["title"],
@@ -28,24 +28,24 @@ def create_recipe(event, user_id):
             "createdAt": now,
             "updatedAt": now,
         })
-    except Exception:
-        c.s3.delete_object(Bucket=c.BUCKET_NAME, Key=key)
+    except Exception: # if DynamoDB save fails, delete S3 obj 
+        c.s3.delete_object(Bucket=c.BUCKET_NAME, Key=key) # not robust 
         raise
 
     status = "PENDING"
-    try:
-        c.publish_recipe_saved(user_id, recipe_id)
+    try:              # async categorization
+        c.publish_recipe_saved(user_id, recipe_id) # publish event to EventBridge 
     except Exception:
         c.log("publish_failed", user=c.hash_user(user_id), recipeId=recipe_id)
         c.set_status(user_id, recipe_id, "FAILED")
         status = "FAILED"
     c.log("recipe_created", user=c.hash_user(user_id), recipeId=recipe_id)
-    return c.respond(201, {"recipeId": recipe_id, "categorizationStatus": status})
+    return c.respond(201, {"recipeId": recipe_id, "categorizationStatus": status}) # Created, to be used by frontend
 
 
 def _query_all(**kwargs):
     items = []
-    while True:
+    while True: # paging 
         page = c.table.query(**kwargs)
         items.extend(page.get("Items", []))
         if not page.get("LastEvaluatedKey"):
@@ -70,7 +70,7 @@ def list_recipes(event, user_id):
     else:
         items = _query_all(KeyConditionExpression=mine & Key("sk").begins_with("RECIPE#"))
 
-    def keep(item):
+    def keep(item): # apply remaining filters 
         if f["cuisine"] and item.get("cuisine") != f["cuisine"]:
             return False
         if f["difficulty"] and item.get("difficulty") != f["difficulty"]:
@@ -79,12 +79,12 @@ def list_recipes(event, user_id):
             minutes = item.get("totalMinutes")
             if minutes is None or minutes > f["maxMinutes"]:
                 return False
-        if f["q"] and f["q"] not in item.get("searchText", ""):
+        if f["q"] and f["q"] not in item.get("searchText", ""): # simple substring search 
             return False
         return True
-
+    # newer recipes first 
     items = sorted((i for i in items if keep(i)), key=lambda i: i["sk"], reverse=True)
-    recipes = [{
+    recipes = [{ # smaller dict for display 
         "recipeId": i["recipeId"], "title": i.get("title"), "cuisine": i.get("cuisine"),
         "difficulty": i.get("difficulty"), "totalMinutes": i.get("totalMinutes"),
         "summary": i.get("summary"), "categorizationStatus": i.get("status"),
@@ -101,7 +101,7 @@ def get_recipe(event, user_id):
     body["categorizationStatus"] = item.get("status")
     for key in ("cuisine", "difficulty", "totalMinutes", "summary"):
         if key in item:
-            body[key] = item[key]
+            body[key] = item[key] # merge AI generated values from DynamoDB
     return c.respond(200, body)
 
 
@@ -132,11 +132,11 @@ def recategorize(event, user_id):
         c.publish_recipe_saved(user_id, recipe_id)
     except Exception:
         c.set_status(user_id, recipe_id, "FAILED")
-        raise c.ApiError(502, "event_publish_failed")
-    return c.respond(202, {"recipeId": recipe_id, "categorizationStatus": "PENDING"})
+        raise c.ApiError(502, "event_publish_failed") # Bad Gateway
+    return c.respond(202, {"recipeId": recipe_id, "categorizationStatus": "PENDING"}) # Accepted, work not finished 
 
 
-ROUTES = {
+ROUTES = { # map routes to functions 
     "POST /recipes": create_recipe,
     "GET /recipes": list_recipes,
     "GET /recipes/{id}": get_recipe,
@@ -155,6 +155,6 @@ def handler(event, context):
         func = ROUTES.get(route)
         if not func:
             raise c.ApiError(404, "not_found")
-        return func(event, user_id)
+        return func(event, user_id) # call function and return result 
 
-    return c.handle(run)
+    return c.handle(run) # error handler into HTTP responses 
