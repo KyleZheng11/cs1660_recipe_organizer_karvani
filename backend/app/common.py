@@ -181,7 +181,7 @@ def set_status(user_id, recipe_id, status): # updates recipe categorization stat
     table.update_item(
         Key=item_key(user_id, recipe_id),
         UpdateExpression="SET #s = :s, updatedAt = :u",
-        ConditionExpression="attribute_exists(sk)", # only update if iten with key exists 
+        ConditionExpression="attribute_exists(sk)", # only update if item with key exists 
         ExpressionAttributeNames={"#s": "status"},
         ExpressionAttributeValues={":s": status, ":u": now_iso()},
     )

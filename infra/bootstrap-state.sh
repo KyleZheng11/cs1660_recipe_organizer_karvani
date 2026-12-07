@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-bucket="${1:?Usage: bash terraform/bootstrap-state.sh <new-bucket-name>}"
+bucket="${1:?Usage: bash infra/bootstrap-state.sh <new-bucket-name>}"
 region="us-east-1"
 
 aws s3api create-bucket --bucket "$bucket" --region "$region"

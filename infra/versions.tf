@@ -10,5 +10,13 @@ terraform {
 }
 
 provider "aws" {
-  region = "us-east-1"
+  region = var.region
+
+  default_tags {
+    tags = {
+      course  = "cs1660"
+      project = "recipebox"
+      pitt_id = var.pitt_id
+    }
+  }
 }

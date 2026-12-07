@@ -1,3 +1,5 @@
+# Users and login. SRP sign-in, no client secret (the app runs in a browser).
+
 resource "aws_cognito_user_pool" "this" {
   name                     = "recipebox-dev"
   username_attributes      = ["email"]
@@ -29,12 +31,4 @@ resource "aws_cognito_user_pool_client" "web" {
     "ALLOW_USER_SRP_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
   ]
-}
-
-output "user_pool_id" {
-  value = aws_cognito_user_pool.this.id
-}
-
-output "user_pool_client_id" {
-  value = aws_cognito_user_pool_client.web.id
 }
