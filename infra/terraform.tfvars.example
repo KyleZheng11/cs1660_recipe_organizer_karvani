@@ -1,14 +1,21 @@
 # Copy to terraform.tfvars (git-ignored) and fill in.
-pitt_id        = "abc123"
+pitt_id        = "shr176"
 github_repo    = "cs1660_recipe_organizer_karvani"
 github_repo_id = "1444533283"
-image_tag      = "<full commit sha you pushed>"
+image_tag      = "e532e1ae1c34b5773e10223ab194fe98c8ab0c4e"
 
 # alarm_email = "you@pitt.edu"   # optional; AWS emails a confirmation link
 
 # The model you confirmed works in Bedrock. Example only: check the real IDs in the console.
-bedrock_model_id = "us.amazon.nova-lite-v1:0"
+# Bedrock model configuration
+bedrock_model_id = "us.amazon.nova-2-lite-v1:0"
+
 bedrock_resource_arns = [
-  "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.amazon.nova-lite-v1:0",
-  "arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0",
+  # Inference profile ARN
+  "arn:aws:bedrock:us-east-1:654655255354:inference-profile/us.amazon.nova-2-lite-v1:0",
+
+  # Underlying model ARNs
+  "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-2-lite-v1:0",
+  "arn:aws:bedrock:us-east-2::foundation-model/amazon.nova-2-lite-v1:0",
+  "arn:aws:bedrock:us-west-2::foundation-model/amazon.nova-2-lite-v1:0"
 ]

@@ -30,21 +30,13 @@ variable "architecture" {
 }
 
 variable "bedrock_model_id" {
-  description = "The Bedrock model you confirmed works, e.g. us.amazon.nova-lite-v1:0"
+  description = "The Bedrock model used by the application, e.g. us.amazon.nova-2-lite-v1:0"
   type        = string
-  default     = "us.amazon.nova-2-lite-v1:0"
 }
 
 variable "bedrock_resource_arns" {
-  description = "Exact ARNs the Lambdas may invoke (inference profile and/or foundation model)"
+  description = "Exact ARNs the Lambdas may invoke (inference profile and underlying foundation models)"
   type        = list(string)
-
-  default = [
-    "arn:aws:bedrock:us-east-1:890742577873:inference-profile/us.amazon.nova-2-lite-v1:0",
-    "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-2-lite-v1:0",
-    "arn:aws:bedrock:us-east-2::foundation-model/amazon.nova-2-lite-v1:0",
-    "arn:aws:bedrock:us-west-2::foundation-model/amazon.nova-2-lite-v1:0"
-  ]
 }
 
 variable "daily_assistant_cap" {
