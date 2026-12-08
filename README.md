@@ -1,8 +1,10 @@
-Group Name: Karvani
+### Group Name: Karvani
 
-Members
+### Members
 - Kyle Zheng: kyz10@pitt.edu
 - Sharvani Roy: shr176@pitt.edu
+
+### Repository Url: https://github.com/KyleZheng11/cs1660_recipe_organizer_karvani
 
 ## Architecture Diagram of Deployed System
 
@@ -72,6 +74,9 @@ flowchart TB
 ## Repositories
 
 Repository Url: https://github.com/KyleZheng11/cs1660_recipe_organizer_karvani
+
+### AI Usage
+- We used LLMs to help us write the code for all parts of this project, however we created the design of our project including infrastructure and how all AWS services will work together on our own. 
 
 
 Refer to docs/project-details.md for more details on setup
