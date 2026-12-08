@@ -35,13 +35,40 @@ flowchart TB
     class User,S3,DB,Bedrock shared
 ```
 
-Amplify: hosts the web app
-Cognito: allows users to sign up and sign in, we use the ID token to verify users
-API Gateway: validates the users Cognito token and routes requests
-Recipe Lambda: creates recipe and stores data in S3 and DynamoDB
-EventBridge: called when recipes are created
-Categorizer Lambda: summarizes recipe and labels cuisine type, difficulty, and totalMinutes. 
-Assistant Lambda: Answers questions for user by calling Bedrock
-Bedrock: uses data from recipe to help answer user questions
+## Components
+
+| Component | What it does |
+|---|---|
+| Amplify Hosting | hosts the web app |
+| Cognito | handles sign-up, email verification, login, and logout; we use the ID token to verify users |
+| API Gateway (REST API) | validates the users Cognito token and routes requests |
+| Lambda: `recipes-api` | creates, stores, lists, gets, and deletes recipes, and applies the search and filters; runs from a container image |
+| Lambda: `categorizer` | runs in the background after a recipe is saved; asks Bedrock for cuisine, difficulty, total time, and a summary, then stores them |
+| Lambda: `assistant` | answers questions about one recipe by sending the recipe and the question to Bedrock |
+| S3 | stores each recipe as a JSON document, under `users/<user id>/recipes/`; the bucket is private |
+| DynamoDB | stores a small index of each user's recipes (title, labels, status) used for listing, filtering, and search, plus the daily assistant counter |
+| EventBridge | called when recipes are created, so saving a recipe does not wait for the AI |
+| Bedrock | AI model used for categorizing recipes and for the assistant. |
+| ECR | stores the container image that runs all three Lambdas |
+| GitHub Actions | On every push to `main`, builds the image, pushes it to ECR tagged with the commit SHA (authenticating with an OIDC role), and updates the Lambdas. |
+| CloudWatch | on errors and Bedrock usage, a dashboard |
+
+## How requests flow
+
+**Saving a recipe**
+
+1. The browser sends `POST /recipes` with the user's Cognito ID token.
+2. API Gateway checks the token and passes the request to `recipes-api`.
+3. `recipes-api` reads the user ID from the verified token, writes the recipe to S3 and an index item to DynamoDB (status `PENDING`), and publishes a `RecipeSaved` event.
+4. It returns immediately. EventBridge starts `categorizer`, which asks Bedrock for the labels and summary and updates DynamoDB and S3 (status `CATEGORIZED`).
+5. The page checks every few seconds and shows the labels when they are ready.
+
+**Listing, filtering, and searching:** `GET /recipes` goes through API Gateway to `recipes-api`, which queries only the signed-in user's items in DynamoDB. Another user's recipes are never returned, and asking for one gives a 404.
+
+**Asking the assistant:** `POST /recipes/{id}/assistant` goes through API Gateway to `assistant`, which checks the recipe belongs to the user, counts the message against the daily limit, loads the recipe from S3, and returns Bedrock's answer.
+
+**Deploying a code change:** a push to `main` starts GitHub Actions, which builds the image, pushes it to ECR, and points the three Lambdas at it.
+
+## Repositories
 
 Repository Url: https://github.com/KyleZheng11/cs1660_recipe_organizer_karvani
