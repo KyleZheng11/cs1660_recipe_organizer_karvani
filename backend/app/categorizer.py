@@ -55,7 +55,11 @@ def handler(event, context): # entry point AWS Lambda invokes when function reci
         c.log("bad_event", detail=detail)
         return {"skipped": "bad_event"} # categorizer needs IDs to retrieve recipe to continue 
         # not reporting error to Lambda, deliberately skip event that lacks required info
-    item = c.table.get_item(Key=c.item_key(user_id, recipe_id)).get("Item") # check recipe exists 
+    # RecipeSaved can arrive before an eventually consistent read sees the new item.
+    item = c.table.get_item(
+        Key=c.item_key(user_id, recipe_id),
+        ConsistentRead=True,
+    ).get("Item")
     if not item: # need to check b/c user may have deleted while this async call still processing
         return {"skipped": "recipe_deleted"}
 
