@@ -148,4 +148,6 @@ Errors are `{ "error": "<code>" }`.
 
 API Gateway's Cognito authorizer verifies the token. The backend derives the owner from the verified `sub` claim.
 
+Sign-up, login, refresh, and logout are Cognito's own endpoints, called by the frontend through the Amplify library.
+
 Return `404 Not Found` when a recipe does not exist or belongs to another account.
