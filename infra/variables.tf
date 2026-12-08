@@ -40,7 +40,7 @@ variable "bedrock_resource_arns" {
   type        = list(string)
 
   default = [
-    "arn:aws:bedrock:us-east-1:654655255354:inference-profile/us.amazon.nova-2-lite-v1:0",
+    "arn:aws:bedrock:us-east-1:890742577873:inference-profile/us.amazon.nova-2-lite-v1:0",
     "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-2-lite-v1:0",
     "arn:aws:bedrock:us-east-2::foundation-model/amazon.nova-2-lite-v1:0",
     "arn:aws:bedrock:us-west-2::foundation-model/amazon.nova-2-lite-v1:0"

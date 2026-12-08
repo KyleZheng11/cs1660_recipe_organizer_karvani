@@ -7,6 +7,7 @@ import SignUpForm from './SignUpForm.jsx';
 import RecipeList from './RecipeList.jsx';
 import RecipeView from './RecipeView.jsx';
 import RecipeForm from './RecipeForm.jsx';
+import './styles.css';
 
 function readLocation() {
   return window.location.hash.slice(1);
@@ -53,43 +54,53 @@ function App() {
   }
 
   return (
-    <main>
-      <h1>RecipeBox</h1>
-      {signedIn === null && <p role="status">Checking your session…</p>}
-      {signedIn === false && (
-        <>
-          <SignInForm onSignedIn={() => {
-            setMessage('');
-            setSignedIn(true);
-          }} />
-          <SignUpForm />
-        </>
-      )}
-      {signedIn === true && (
-        <>
-          {recipeId && (
-            <RecipeView key={recipeId} recipeId={recipeId} />
+    <>
+      <header className="site-header">
+        <div className="site-header-inner">
+          <a href="#" className="wordmark">RecipeBox</a>
+          {signedIn && (
+            <button type="button" className="button-secondary" onClick={handleSignOut} disabled={signingOut}>
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
           )}
-          {addingRecipe && (
-            <>
-              <a href="#">Back to recipes</a>
-              <RecipeForm />
-            </>
-          )}
-          {!recipeId && !addingRecipe && (
-            <>
-              <h2>Your recipes</h2>
-              <a href="#new-recipe">Add a recipe</a>
-              <RecipeList />
-            </>
-          )}
-          <button onClick={handleSignOut} disabled={signingOut}>
-            {signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </>
-      )}
-      {message && <p role="status">{message}</p>}
-    </main>
+        </div>
+      </header>
+      <main className={`site-main${signedIn === false ? ' site-main-auth' : ''}`}>
+        {signedIn === null && <p role="status">Checking your session…</p>}
+        {signedIn === false && (
+          <div className="auth-grid">
+            <SignInForm onSignedIn={() => {
+              setMessage('');
+              setSignedIn(true);
+            }} />
+            <SignUpForm />
+          </div>
+        )}
+        {signedIn === true && (
+          <>
+            {recipeId && (
+              <RecipeView key={recipeId} recipeId={recipeId} />
+            )}
+            {addingRecipe && (
+              <>
+                <a className="back-link" href="#">← Back to recipes</a>
+                <RecipeForm />
+              </>
+            )}
+            {!recipeId && !addingRecipe && (
+              <>
+                <div className="page-heading">
+                  <h1>Your recipes</h1>
+                  <a className="button" href="#new-recipe">Add a recipe</a>
+                </div>
+                <RecipeList />
+              </>
+            )}
+          </>
+        )}
+        {message && <p role="status">{message}</p>}
+      </main>
+    </>
   );
 }
 

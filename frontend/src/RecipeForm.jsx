@@ -45,8 +45,8 @@ export default function RecipeForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Add a recipe</h2>
+    <form className="recipe-form panel" onSubmit={handleSubmit}>
+      <h1>Add a recipe</h1>
       <fieldset disabled={saving}>
         <legend>Recipe details</legend>
         <label>
@@ -62,7 +62,7 @@ export default function RecipeForm() {
       <fieldset disabled={saving}>
         <legend>Ingredients</legend>
         {ingredients.map((id, index) => (
-          <div key={id}>
+          <div className="ingredient-row" key={id}>
             <label>
               Ingredient {index + 1}
               <input name="ingredientName" required />
@@ -75,13 +75,13 @@ export default function RecipeForm() {
               Unit
               <input name="ingredientUnit" />
             </label>
-            <button type="button" disabled={ingredients.length === 1}
+            <button type="button" className="button-secondary" disabled={ingredients.length === 1}
               onClick={() => setIngredients(ingredients.filter((rowId) => rowId !== id))}>
               Remove ingredient {index + 1}
             </button>
           </div>
         ))}
-        <button type="button" disabled={ingredients.length >= 50}
+        <button type="button" className="button-secondary" disabled={ingredients.length >= 50}
           onClick={() => setIngredients([...ingredients, nextRowId.current++])}>
           Add ingredient
         </button>
@@ -90,18 +90,18 @@ export default function RecipeForm() {
       <fieldset disabled={saving}>
         <legend>Instructions</legend>
         {steps.map((id, index) => (
-          <div key={id}>
+          <div className="step-row" key={id}>
             <label>
               Step {index + 1}
               <textarea name="step" required />
             </label>
-            <button type="button" disabled={steps.length === 1}
+            <button type="button" className="button-secondary" disabled={steps.length === 1}
               onClick={() => setSteps(steps.filter((rowId) => rowId !== id))}>
               Remove step {index + 1}
             </button>
           </div>
         ))}
-        <button type="button" disabled={steps.length >= 50}
+        <button type="button" className="button-secondary" disabled={steps.length >= 50}
           onClick={() => setSteps([...steps, nextRowId.current++])}>
           Add step
         </button>

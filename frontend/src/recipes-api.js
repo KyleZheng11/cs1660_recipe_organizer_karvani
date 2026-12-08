@@ -18,16 +18,25 @@ async function fetchRecipeJson(path, {
   const url = new URL(`${apiUrl}${path}`);
   if (query) url.search = query.toString();
 
-  // the REST API's Cognito authorizer expects the ID token as is, without a Bearer prefix
-  const headers = { Authorization: idToken.toString() };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-
-  const response = await fetch(url, {
+  const request = (token) => fetch(url, {
     method,
-    headers,
+    headers: {
+      Authorization: token.toString(),
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   });
+
+  let response = await request(idToken);
+  if (response.status === 401) {
+    const refreshedSession = await fetchAuthSession({ forceRefresh: true }).catch(() => null);
+    const refreshedToken = refreshedSession?.tokens?.idToken;
+    if (refreshedToken) response = await request(refreshedToken);
+    if (response.status === 401) {
+      throw new Error('Your session is no longer authorized. Please sign out and sign back in.');
+    }
+  }
 
   if (response.status === 404 && path !== '/recipes') {
     throw new Error('Recipe not found.');

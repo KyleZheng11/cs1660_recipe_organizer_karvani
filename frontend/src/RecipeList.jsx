@@ -43,10 +43,10 @@ export default function RecipeList() {
 
   return (
     <section>
-      <form onSubmit={handleSearch}>
+      <form className="filter-bar" onSubmit={handleSearch}>
         <label>
           Search by title or ingredient
-          <input name="query" type="search" />
+          <input name="query" type="search" placeholder="e.g. tomato" />
         </label>
         <label>
           Cuisine
@@ -74,9 +74,9 @@ export default function RecipeList() {
       {page && (
         <>
           {page.recipes.length === 0 ? (
-            <p>No recipes found.</p>
+            <p className="empty-state">No recipes found.</p>
           ) : (
-            <ul>
+            <ul className="recipe-grid">
               {page.recipes.map((recipe) => {
                 const labels = [
                   recipe.cuisine,
@@ -84,13 +84,13 @@ export default function RecipeList() {
                   recipe.totalMinutes != null && `${recipe.totalMinutes} min`,
                 ].filter(Boolean);
                 return (
-                  <li key={recipe.recipeId}>
+                  <li key={recipe.recipeId} className="recipe-card">
                     <a href={`#${new URLSearchParams({ recipe: recipe.recipeId })}`}>
                       {recipe.title}
                     </a>
-                    {labels.length > 0 && <div>{labels.join(' · ')}</div>}
-                    {recipe.categorizationStatus === 'PENDING' && <div>Categorizing…</div>}
-                    {recipe.summary && <div>{recipe.summary}</div>}
+                    {labels.length > 0 && <p className="recipe-meta">{labels.join(' · ')}</p>}
+                    {recipe.categorizationStatus === 'PENDING' && <p className="recipe-meta">Categorizing…</p>}
+                    {recipe.summary && <p>{recipe.summary}</p>}
                   </li>
                 );
               })}

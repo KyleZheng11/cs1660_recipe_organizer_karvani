@@ -97,12 +97,10 @@ resource "aws_cloudwatch_metric_alarm" "assistant_tokens" {
 locals {
   function_names = { for key, fn in aws_lambda_function.fn : key => fn.function_name }
 
-  lambda_metrics = flatten([
-    for key, fn in local.function_names : [
-      ["AWS/Lambda", "Invocations", "FunctionName", fn, { label = "${key} invocations" }],
-      ["AWS/Lambda", "Errors", "FunctionName", fn, { label = "${key} errors" }],
-    ]
-  ])
+  lambda_metrics = [
+    for pair in setproduct(keys(local.function_names), ["Invocations", "Errors"]) :
+    ["AWS/Lambda", pair[1], "FunctionName", local.function_names[pair[0]], { label = "${pair[0]} ${lower(pair[1])}" }]
+  ]
   duration_metrics = [
     for key, fn in local.function_names :
     ["AWS/Lambda", "Duration", "FunctionName", fn, { label = key, stat = "Average" }]
