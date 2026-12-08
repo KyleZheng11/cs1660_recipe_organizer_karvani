@@ -11,7 +11,15 @@ BRANCH=$($TF output -raw amplify_branch)
 # Vite bakes these values in at build time; they are IDs and URLs, not secrets
 $TF output -raw frontend_env > frontend/.env
 
-(cd frontend && npm ci && npm run build)
+(
+  cd frontend
+  npm ci
+  # Export the Terraform values so Vite gives them priority over local env files.
+  set -a
+  source ./.env
+  set +a
+  npm run build
+)
 rm -f frontend-dist.zip
 (cd frontend/dist && zip -qr ../../frontend-dist.zip .)
 

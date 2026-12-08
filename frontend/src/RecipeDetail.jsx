@@ -8,8 +8,8 @@ export default function RecipeDetail({ recipe }) {
   ].filter(Boolean);
 
   return (
-    <article>
-      <h2>{recipe.title}</h2>
+    <article className="recipe-detail panel">
+      <h1>{recipe.title}</h1>
       {recipe.categorizationStatus === 'CATEGORIZED' && (
         <>
           {categories.length > 0 && <p>{categories.join(' · ')}</p>}

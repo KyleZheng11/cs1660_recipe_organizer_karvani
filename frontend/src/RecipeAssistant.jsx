@@ -39,7 +39,7 @@ export default function RecipeAssistant({ recipeId }) {
   }
 
   return (
-    <section>
+    <section className="recipe-assistant panel">
       <h3>Ask about this recipe</h3>
       <ol aria-label="Recipe conversation" aria-live="polite">
         {messages.map(({ role, content }, index) => (

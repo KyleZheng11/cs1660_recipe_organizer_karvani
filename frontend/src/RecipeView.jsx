@@ -72,8 +72,8 @@ export default function RecipeView({ recipeId }) {
   }
 
   return (
-    <>
-      <a href="#">Back to recipes</a>
+    <div className="recipe-view">
+      <a className="back-link" href="#">← Back to recipes</a>
       {error && <p role="alert">{error}</p>}
       {!recipe && !error && <p role="status">Loading recipe…</p>}
       {recipe && (
@@ -86,12 +86,12 @@ export default function RecipeView({ recipeId }) {
             </button>
           )}
           {retryError && <p role="alert">{retryError}</p>}
-          <button type="button" onClick={handleDelete} disabled={deleting || retrying}>
+          <button type="button" className="button-danger" onClick={handleDelete} disabled={deleting || retrying}>
             {deleting ? 'Deleting…' : 'Delete recipe'}
           </button>
           {deleteError && <p role="alert">{deleteError}</p>}
         </>
       )}
-    </>
+    </div>
   );
 }
