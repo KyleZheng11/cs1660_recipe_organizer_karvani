@@ -1,13 +1,15 @@
 # RecipeBox API contract
 
-This contract covers the first demo flow: sign in, save a recipe, list the signed-in user's recipes, and open a recipe.
 
 | Method and path | Request | Success |
 | --- | --- | --- |
 | `GET /health` | None. This route is public. | `200 OK` |
 | `POST /recipes` | A title, optional servings, ingredients with name, quantity, and unit, and ordered step descriptions | `201 Created` with the recipe ID and categorization status |
-| `GET /recipes` | Optional search query `q` and pagination cursor `cursor` | `200 OK` with the current user's recipes and a cursor when another page is available |
+| `GET /recipes` | Optional `q`, `cuisine`, `difficulty`, `maxMinutes`, and pagination `cursor` | `200 OK` with the current user's recipes and a cursor when another page is available |
 | `GET /recipes/{id}` | Recipe ID from the list or create response | `200 OK` with the full recipe and categorization status |
+| `DELETE /recipes/{id}` | None | `204 No Content` |
+| `POST /recipes/{id}/categorize` | None. Retry after a `FAILED` categorization. | `202 Accepted`, status goes back to `PENDING` |
+| `POST /recipes/{id}/assistant` | `question` and `history` (see below) | `200 OK` with `answer` |
 
 ## Recipe list response
 
@@ -31,6 +33,14 @@ When it is a string, pass it unchanged in the `cursor` query parameter to get th
 `GET /recipes` accepts an optional `q` query parameter. Match the search text
 against any part of a recipe title or ingredient name, ignoring case. For example,
 `GET /recipes?q=chickpea` matches “Lemon chickpea stew”.
+
+Filters combine: `cuisine` (one of the cuisines below, case-insensitive), `difficulty` (`Easy`, `Medium`, `Hard`),
+and `maxMinutes` (a whole number; matches recipes with `totalMinutes` at or below it). Recipes that are not
+categorized yet never match a cuisine, difficulty, or time filter. Each list item has `recipeId`, `title`,
+`cuisine`, `difficulty`, `totalMinutes`, `summary`, `categorizationStatus`, and `createdAt`
+(the categorized fields are `null` until `categorizationStatus` is `CATEGORIZED`).
+
+The backend currently returns every match in one response, so `nextCursor` is always `null`.
 
 Omit `q` to list all recipes owned by the signed-in user. Send the same `q` with
 the returned `cursor` when fetching another page of search results.
@@ -96,7 +106,7 @@ recipe can include `cuisine`, `difficulty`, `totalMinutes`, and `summary`:
 
 `POST /recipes/{id}/assistant` accepts a question and up to six previous messages
 in `history`. Each history message has a `role` of `user` or `assistant` and a
-string `content`. Send an empty history for the first question.
+string `content`. The backend keeps the last six, and rejects a `question` over 1000 characters. Send an empty history for the first question.
 
 ```json
 {
@@ -116,10 +126,26 @@ On success, return `200 OK` with an answer:
 The backend uses the recipe ID in the URL to load the recipe. The frontend keeps
 the conversation in memory and clears it when the user leaves the recipe.
 
+## Cuisines
+
+American, Chinese, French, Greek, Indian, Italian, Japanese, Korean, Mediterranean, Mexican,
+Middle Eastern, Spanish, Thai, Vietnamese, Other.
+
+## Limits and errors
+
+Title up to 120 characters, 1 to 50 ingredients, 1 to 50 steps (each up to 1000 characters), about 20 KB per recipe.
+Errors are `{ "error": "<code>" }`.
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Invalid body or filter (`invalid_title`, `invalid_ingredients`, `invalid_steps`, `invalid_servings`, `recipe_too_large`, `invalid_cuisine`, `invalid_difficulty`, `invalid_maxMinutes`, `invalid_message`) |
+| `401` | Missing or invalid token (returned by API Gateway) |
+| `404` | `not_found`: the recipe does not exist or belongs to someone else |
+| `429` | `daily_limit_reached` (assistant cap, 30 messages per user per day) or API Gateway throttling |
+| `502` | `event_publish_failed`, `empty_answer` |
+
 ## Authentication and ownership
 
-Send the Cognito access token as `Authorization: Bearer <access-token>` on every recipe request. API Gateway verifies the token. The backend derives the owner from the verified `sub` claim.
+API Gateway's Cognito authorizer verifies the token. The backend derives the owner from the verified `sub` claim.
 
-Return `404 Not Found` when a recipe does not exist or belongs to another account. During the demo, sign in with a second account and open a recipe URL copied from the first account to verify this behavior.
-
-Agree on the remaining JSON field names and types before implementing the frontend client and backend handlers.
+Return `404 Not Found` when a recipe does not exist or belongs to another account.
