@@ -72,3 +72,6 @@ flowchart TB
 ## Repositories
 
 Repository Url: https://github.com/KyleZheng11/cs1660_recipe_organizer_karvani
+
+
+Refer to docs/project-details.md for more details on setup
