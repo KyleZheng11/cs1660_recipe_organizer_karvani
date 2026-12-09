@@ -11,23 +11,23 @@
 ```mermaid
 graph LR
     User[Browser] -->|HTTPS| Amplify[Amplify Hosting<br/>React app]
-    User -->|sign up / log in / refresh| Cognito[Cognito<br/>user pool]
+    User -->|sign up / log in| Cognito[Cognito<br/>user pool]
     User -->|HTTPS + ID token| APIGW[API Gateway<br/>REST API + Cognito authorizer]
     APIGW -.->|verifies token| Cognito
 
     APIGW --> API[Lambda: recipes-api]
     APIGW --> ASK[Lambda: assistant]
 
-    API -->|recipe JSON| S3[(S3<br/>recipe documents)]
-    API -->|index items| DDB[(DynamoDB<br/>recipe index + usage counter)]
-    API -->|RecipeSaved event| EB[EventBridge<br/>custom bus + rule]
+    API -->|recipe JSON| S3[(S3)]
+    API -->|index items| DDB[(DynamoDB)]
+    API -->|RecipeSaved event| EB[EventBridge]
 
     EB --> CAT[Lambda: categorizer]
-    CAT -->|labels + summary| BR[Bedrock]
+    CAT --> BR[Bedrock]
     CAT --> S3
     CAT --> DDB
 
-    ASK -->|recipe + question| BR
+    ASK --> BR
     ASK --> S3
     ASK --> DDB
 
@@ -36,18 +36,20 @@ graph LR
     ASK -.-> CW
     APIGW -.->|request + error metrics| CW
     EB -.->|delivery metrics| CW
-    CW -->|alarm notifications| SNS[SNS topic]
+    CW -->|alarm notifications| SNS[SNS]
 
-    subgraph CI [CI/CD: GitHub Actions on every push to main]
+    subgraph CI [GitHub Actions, on every push to main]
         GH[GitHub Actions] -->|OIDC role, push image<br/>tagged with commit SHA| ECR[ECR]
         GH -->|update-function-code| API
         GH -->|update-function-code| CAT
         GH -->|update-function-code| ASK
     end
-    ECR -.->|container image| API
-    ECR -.->|container image| CAT
-    ECR -.->|container image| ASK
+    API -.->|pulls image| ECR
+    CAT -.->|pulls image| ECR
+    ASK -.->|pulls image| ECR
 ```
+
+Arrows point from the caller to the thing being called, and every call gets its answer (or its error) back along the same path, so replies are not drawn. Dotted arrows are supporting calls (token checks, logs and metrics, pulling the image).
 
 ## Components
 
