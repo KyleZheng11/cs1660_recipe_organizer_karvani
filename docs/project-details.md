@@ -95,6 +95,7 @@ docs/api.md               API contract
   - `s3:...` on `.../users/*`: the prefix is per user and chosen at runtime, so the policy covers the `users/` prefix of this one bucket.
   - API Gateway permission `.../*/*`: allows any method and path of this one API to invoke its Lambdas.
 
+## Prerequisites
 
 ## Deploy
 
