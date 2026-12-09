@@ -97,6 +97,12 @@ docs/api.md               API contract
 
 ## Prerequisites
 
+- [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), configured for `us-east-1`
+- [Terraform](https://developer.hashicorp.com/terraform/install) >= 1.10
+- Docker, Node.js 20+ with npm, `zip`, `curl`
+- [GitHub CLI](https://cli.github.com/) (to look up the repo ID), Python 3.14 (only to run the backend unit tests)
+- **Bedrock model access** in your account, confirmed before you deploy: call the model you plan to use in the Bedrock console playground. Bedrock bills per token, so check the model's price first.
+
 ## Deploy
 
 Run from the repository root.
@@ -160,7 +166,9 @@ Open that URL, sign up (Cognito emails a verification code), and add a recipe.
 ```bash
 API=$(terraform -chdir=infra output -raw api_url)
 curl "$API/health"
-cd backend && python -m pytest        # unit tests
+
+cd backend
+python3 -m unittest discover -s tests
 ```
 
 For the full flow, use the frontend. To check privacy, sign in with a second account: it sees no recipes, and a recipe URL copied from the first account shows "Recipe not found".
