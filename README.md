@@ -84,10 +84,6 @@ Arrows point from the caller to the thing being called, and every call gets its 
 
 **Deploying a code change:** a push to `main` starts GitHub Actions, which builds the image, pushes it to ECR, and points the three Lambdas at it.
 
-## Repositories
-
-Repository Url: https://github.com/KyleZheng11/cs1660_recipe_organizer_karvani
-
 ### AI Usage
 - We used LLMs to help us write the code for all parts of this project, however we created the design of our project including infrastructure and how all AWS services will work together on our own. 
 
