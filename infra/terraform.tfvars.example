@@ -2,7 +2,7 @@
 pitt_id        = "shr176"
 github_repo    = "cs1660_recipe_organizer_karvani"
 github_repo_id = "1444533283"
-image_tag      = "e532e1ae1c34b5773e10223ab194fe98c8ab0c4e"
+image_tag      = "8bd633849db154f4418a7a52b24f6357fca9a38a"
 
 # alarm_email = "you@pitt.edu"   # optional; AWS emails a confirmation link
 
