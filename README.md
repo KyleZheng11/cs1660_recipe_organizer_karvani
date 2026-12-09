@@ -5,6 +5,7 @@
 - Sharvani Roy: shr176@pitt.edu
 
 ### Repository Url: https://github.com/KyleZheng11/cs1660_recipe_organizer_karvani
+### RecipeBox Url: https://main.d378cb4ueqdy6.amplifyapp.com/
 
 ## Architecture Diagram of Deployed System
 
