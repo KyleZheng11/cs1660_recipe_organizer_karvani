@@ -9,32 +9,40 @@
 ## Architecture Diagram of Deployed System
 
 ```mermaid
-flowchart TB
-    User["User<br/>Submits a recipe or asks a question"] --> Amplify["Amplify<br/>Hosts the web app"]
-    Amplify --> Cognito["Cognito<br/>Sign-up and sign-in"]
-    Amplify -->|Requests with ID token| API["API Gateway<br/>Validates tokens and routes requests"]
-    Cognito -.->|User pool| API
+graph LR
+    User[Browser] -->|HTTPS| Amplify[Amplify Hosting<br/>React app]
+    User -->|sign up / log in| Cognito[Cognito<br/>user pool]
+    User -->|HTTPS + ID token| APIGW[API Gateway<br/>REST API + Cognito authorizer]
+    APIGW -.->|verifies token| Cognito
 
-    API -->|Recipe requests| Recipes["Recipe Lambda<br/>Recipe API"]
-    Recipes -->|RecipeSaved| Events["EventBridge"]
-    Events --> Categorizer["Categorizer Lambda<br/>Summarizes and labels recipes"]
-    API -->|Recipe questions| Assistant["Assistant Lambda<br/>Answers questions"]
+    APIGW --> API[Lambda: recipes-api]
+    APIGW --> ASK[Lambda: assistant]
 
-    Recipes -->|Recipe documents| S3["Private S3 bucket"]
-    Recipes -->|Recipe index and status| DB["DynamoDB"]
-    Categorizer -->|Reads recipe| S3
-    Categorizer -->|Generates summary and labels| Bedrock["Bedrock<br/>Amazon Nova 2 Lite"]
-    Categorizer -->|Updates labels and status| DB
-    Assistant -->|Reads recipe| S3
-    Assistant -->|Checks ownership and usage| DB
-    Assistant -->|Generates answer| Bedrock
+    API -->|recipe JSON| S3[(S3)]
+    API -->|index items| DDB[(DynamoDB)]
+    API -->|RecipeSaved event| EB[EventBridge]
 
-    classDef frontend fill:#393480,stroke:#9990df,color:#fff
-    classDef background fill:#095344,stroke:#54ad98,color:#fff
-    classDef shared fill:#41413d,stroke:#979791,color:#fff
-    class Amplify,Cognito,API,Recipes,Assistant frontend
-    class Events,Categorizer background
-    class User,S3,DB,Bedrock shared
+    EB --> CAT[Lambda: categorizer]
+    CAT --> BR[Bedrock]
+    CAT --> S3
+    CAT --> DDB
+
+    ASK --> BR
+    ASK --> S3
+    ASK --> DDB
+
+    API -.->|logs + metrics| CW[CloudWatch<br/>alarms + dashboard]
+    CAT -.-> CW
+    ASK -.-> CW
+    CW -->|alarm notifications| SNS[SNS]
+
+    subgraph CI [GitHub Actions, on every push to main]
+        GH[GitHub Actions] -->|OIDC role, push image<br/>tagged with commit SHA| ECR[ECR]
+        GH -->|update-function-code| API
+        GH -->|update-function-code| CAT
+        GH -->|update-function-code| ASK
+    end
+    ECR -.->|container image| API
 ```
 
 ## Components
