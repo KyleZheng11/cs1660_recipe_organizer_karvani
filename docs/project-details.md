@@ -4,46 +4,6 @@
 
 RecipeBox is a private recipe library. Users sign up, add recipes (ingredients and steps), and the backend uses Amazon Bedrock to label each recipe with a **cuisine**, **difficulty**, **total time**, and a short **summary**. Users can search and filter their own recipes, delete them, and ask a per-recipe AI assistant for substitutions and improvements. Recipes are per user: nobody else can see them, and the app never recommends recipes.
 
-
-## Architecture
-
-```mermaid
-graph LR
-    User[Browser] -->|HTTPS| Amplify[Amplify Hosting<br/>React app]
-    User -->|sign up / log in / refresh| Cognito[Cognito<br/>user pool]
-    User -->|HTTPS + ID token| APIGW[API Gateway<br/>REST API + Cognito authorizer]
-    APIGW -.->|verifies token| Cognito
-
-    APIGW --> API[Lambda: recipes-api]
-    APIGW --> ASK[Lambda: assistant]
-
-    API -->|recipe JSON| S3[(S3<br/>recipe documents)]
-    API -->|index items| DDB[(DynamoDB<br/>recipe index + usage counter)]
-    API -->|RecipeSaved event| EB[EventBridge<br/>custom bus + rule]
-
-    EB --> CAT[Lambda: categorizer]
-    CAT -->|labels + summary| BR[Bedrock]
-    CAT --> S3
-    CAT --> DDB
-
-    ASK -->|recipe + question| BR
-    ASK --> S3
-    ASK --> DDB
-
-    API -.->|logs + metrics| CW[CloudWatch<br/>alarms + dashboard]
-    CAT -.-> CW
-    ASK -.-> CW
-    CW -->|alarm notifications| SNS[SNS topic]
-
-    subgraph CI [CI/CD: GitHub Actions on every push to main]
-        GH[GitHub Actions] -->|OIDC role, push image<br/>tagged with commit SHA| ECR[ECR]
-        GH -->|update-function-code| API
-        GH -->|update-function-code| CAT
-        GH -->|update-function-code| ASK
-    end
-    ECR -.->|container image runs the 3 Lambdas| API
-```
-
 Every service is serverless and reached through its AWS endpoint.
 
 ### What happens when a user saves a recipe
@@ -173,7 +133,12 @@ python3 -m unittest discover -s tests
 
 For the full flow, use the frontend. To check privacy, sign in with a second account: it sees no recipes, and a recipe URL copied from the first account shows "Recipe not found".
 
+## Teardown
 
+```bash
+cd infra
+terraform destroy
+```
 
 ## AI usage
 

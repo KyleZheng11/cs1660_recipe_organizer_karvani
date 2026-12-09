@@ -11,38 +11,42 @@
 ```mermaid
 graph LR
     User[Browser] -->|HTTPS| Amplify[Amplify Hosting<br/>React app]
-    User -->|sign up / log in| Cognito[Cognito<br/>user pool]
+    User -->|sign up / log in / refresh| Cognito[Cognito<br/>user pool]
     User -->|HTTPS + ID token| APIGW[API Gateway<br/>REST API + Cognito authorizer]
     APIGW -.->|verifies token| Cognito
 
     APIGW --> API[Lambda: recipes-api]
     APIGW --> ASK[Lambda: assistant]
 
-    API -->|recipe JSON| S3[(S3)]
-    API -->|index items| DDB[(DynamoDB)]
-    API -->|RecipeSaved event| EB[EventBridge]
+    API -->|recipe JSON| S3[(S3<br/>recipe documents)]
+    API -->|index items| DDB[(DynamoDB<br/>recipe index + usage counter)]
+    API -->|RecipeSaved event| EB[EventBridge<br/>custom bus + rule]
 
     EB --> CAT[Lambda: categorizer]
-    CAT --> BR[Bedrock]
+    CAT -->|labels + summary| BR[Bedrock]
     CAT --> S3
     CAT --> DDB
 
-    ASK --> BR
+    ASK -->|recipe + question| BR
     ASK --> S3
     ASK --> DDB
 
     API -.->|logs + metrics| CW[CloudWatch<br/>alarms + dashboard]
     CAT -.-> CW
     ASK -.-> CW
-    CW -->|alarm notifications| SNS[SNS]
+    APIGW -.->|request + error metrics| CW
+    EB -.->|delivery metrics| CW
+    CW -->|alarm notifications| SNS[SNS topic]
 
-    subgraph CI [GitHub Actions, on every push to main]
+    subgraph CI [CI/CD: GitHub Actions on every push to main]
         GH[GitHub Actions] -->|OIDC role, push image<br/>tagged with commit SHA| ECR[ECR]
         GH -->|update-function-code| API
         GH -->|update-function-code| CAT
         GH -->|update-function-code| ASK
     end
     ECR -.->|container image| API
+    ECR -.->|container image| CAT
+    ECR -.->|container image| ASK
 ```
 
 ## Components
