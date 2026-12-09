@@ -36,7 +36,6 @@ graph LR
     ASK -.-> CW
     APIGW -.->|request + error metrics| CW
     EB -.->|delivery metrics| CW
-    CW -->|alarm notifications| SNS[SNS]
 
     subgraph CI [GitHub Actions, on every push to main]
         GH[GitHub Actions] -->|OIDC role, push image<br/>tagged with commit SHA| ECR[ECR]
